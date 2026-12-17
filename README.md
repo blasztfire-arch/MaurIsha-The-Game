@@ -62,4 +62,3 @@ Settings and progress are stored in the browser's `localStorage`, so they stay o
 
 - Everything is in the one HTML file. Modules are marked with `// ===== name =====` comments.
 - `window.__MOB` is `true` in phone mode.
-- Phone performance targets a Redmi 9A (2 GB RAM, Helio G25). It has not yet been confirmed on that device.
