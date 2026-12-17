@@ -2891,7 +2891,7 @@ set(st);
 globalThis.__style={get:()=>st,set,names:NAMES};
 !__MOB&&globalThis.__extras&&__extras.add({section:'Look',icon:'🎨',label:'Style',type:'select',options:NAMES,get:()=>st,set});
 const _w=worldFx;worldFx=function(dt,T){_w(dt,T);try{tick()}catch(e){}};
-const ISO_ZOOM=1; // isometric zoom: smaller = see more, larger = closer
+const ISO_ZOOM=3; // isometric zoom: smaller = see more, larger = closer
 function tick(){const z=st&&S=='play'&&!paused?ISO_ZOOM:1;if(cam.zoom!==z){cam.zoom=z;cam.updateProjectionMatrix()}if(st&&S=='play'&&!paused){yaw=.785;pitch=.8;const p=mika.g.position,d=52,cp=Math.cos(pitch);
  cam.fov=24*(cam.aspect<1?1.25:1);cam.position.set(p.x+Math.sin(yaw)*cp*d,1.5+p.y*.6+Math.sin(pitch)*d,p.z+Math.cos(yaw)*cp*d);cam.lookAt(p.x,1.2+p.y*.6,p.z);cam.updateProjectionMatrix()}}
 })();
