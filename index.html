@@ -49,7 +49,7 @@ body #run{position:fixed;right:calc(34px + env(safe-area-inset-right,0px));botto
 <div id="hud"><div id="clues"></div><div id="sky"><i></i></div><div id="stam" title="Stamina"><i></i></div></div>
 <div id="toast"></div><div id="stick"><b></b></div><div id="bars"><i></i><i></i></div><div id="cap"></div><div id="arrow"><b>➤</b><span></span></div><div id="tools"><button id="sun" title="Sunset mode (T)">🌇</button><button id="mute" title="Mute (M)">🔊</button><button id="psb" title="Pause (P)">⏸</button></div><div id="pause"><h1>Paused</h1><p>Tap to resume</p></div>
 <button id="shout">Call<br>Maura</button><button id="jump">Jump</button><button id="run">Hold<br>Run</button>
-<div class="ov" id="title"><h1>Maura, Where Are You?</h1><p>Isha got lost in the city at golden hour, and her big sister Maura is out searching for her, panicking. Follow the signs Maura left behind and find her before the last light fades.</p><p style="font-size:14px;opacity:.85">W/S walk · A/D turn · Shift run · <b>Space jumps</b> · F calls “Maura!” — her voice gets louder when you’re close.<br>Touch: left thumb steers, right side looks, buttons jump and call.</p><button id="go">Start looking</button></div>
+<div class="ov" id="title"><h1>Maura, Where Are You?</h1><p>Isha got lost in the city at golden hour, and her big sister Maura is out searching for her, panicking. Follow the signs Maura left behind and find her before the last light fades.</p><p style="font-size:14px;opacity:.85">WASD / arrows move that way · drag to look · Shift run · <b>Space jumps</b> · F calls “Maura!” — her voice gets louder when you’re close.<br>Touch: left thumb steers, right side looks, buttons jump and call.</p><button id="go">Start looking</button></div>
 <div class="ov hidden" id="end"><h1>Reunited!</h1><p id="res"></p><button onclick="location.reload()">Play again</button></div>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
 <script src="https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/shaders/CopyShader.js"></script>
@@ -243,7 +243,7 @@ const c=skyAt(tod);scene.background=c;scene.fog.color.copy(c);scene.fog.near=42-
 const lk=ss(.25,.6,tod);for(const l of lamps){l.l.intensity=lk*1.2;l.b.material.color.setRGB(.5+lk*.5,.45+lk*.4,.4+lk*.15);l.g.material.opacity=lk}
 hud(tod,stam,winded);if(cg)cg.gain.value=.025*ss(.4,1,tod);
 const p=mika.g.position;
-if(S=="play"){const tn=Math.max(-1,Math.min(1,(K.a||K.arrowleft?1:0)-(K.d||K.arrowright?1:0)-jx)),iy=Math.max(-1,Math.min(1,(K.w||K.arrowup?1:0)-(K.s||K.arrowdown?1:0)-jy));tv+=(tn*2.7-tv)*Math.min(1,dt*9);H+=tv*dt;const mx=Math.sin(H)*iy*(iy<0?.55:1),mz=Math.cos(H)*iy*(iy<0?.55:1);jb-=dt;if(jb>0&&(gnd||coyote>0)){vy=8.2;gnd=false;jb=0;landT=0;coyote=0;dust(p.x,p.z,5);if(AC)note(700,AC.currentTime,.18,.06,"triangle")}
+if(S=="play"){let ix=(K.d||K.arrowright?1:0)-(K.a||K.arrowleft?1:0)+jx,iz=(K.w||K.arrowup?1:0)-(K.s||K.arrowdown?1:0)-jy;const il=Math.hypot(ix,iz),iy=il>.05?Math.min(1,il):0;let mx=0,mz=0,dh=0;if(iy){ix/=il;iz/=il;mx=(Math.cos(yaw)*ix-Math.sin(yaw)*iz)*iy;mz=(-Math.sin(yaw)*ix-Math.cos(yaw)*iz)*iy;dh=Math.atan2(mx,mz)-H;dh=Math.atan2(Math.sin(dh),Math.cos(dh));H+=dh*Math.min(1,dt*14)}tv+=(Math.max(-2.7,Math.min(2.7,dh*4))-tv)*Math.min(1,dt*9);jb-=dt;if(jb>0&&(gnd||coyote>0)){vy=8.2;gnd=false;jb=0;landT=0;coyote=0;dust(p.x,p.z,5);if(AC)note(700,AC.currentTime,.18,.06,"triangle")}
 const want=Math.abs(iy)>.05,wantRun=(K.shift||Math.hypot(jx,jy)>.92)&&iy>.1;if(stam<=0)winded=true;if(stam>=30)winded=false;const run=wantRun&&!winded;if(run){stam=Math.max(0,stam-24*dt);rest=.7}else{rest-=dt;if(rest<0)stam=Math.min(100,stam+(want?16:30)*dt)}
 const sp=run?7.4:winded?3.8:4.4,ac=want?(gnd?9:3.5):(gnd?13:1.2);vx+=(mx*sp-vx)*Math.min(1,dt*ac);vz+=(mz*sp-vz)*Math.min(1,dt*ac);p.x+=vx*dt;p.z+=vz*dt;
 for(const[x,z,r]of col){const dx=p.x-x,dz=p.z-z,d=Math.hypot(dx,dz),m=r+.4;if(d<m&&d>0){p.x=x+dx/d*m;p.z=z+dz/d*m}}const rr=Math.hypot(p.x,p.z);if(rr>62){p.x*=62/rr;p.z*=62/rr}
@@ -262,7 +262,7 @@ for(const b of PG){const d=Math.hypot(b.g.position.x-p.x,b.g.position.z-p.z);if(
 cityFx(dt,T);const tt=(T*9)%200;tram.position.set(-100+tt,0,-26);tram.visible=Math.abs(tram.position.x)<91;if(AC&&tt>130&&tt<131&&T-tramBell>5){tramBell=T;bell(1760,.04)}
 if(pl>0){pl-=dt;for(let i=0;i<PN;i++){pv[i][1]-=6*dt;pp[i*3]+=pv[i][0]*dt;pp[i*3+1]+=pv[i][1]*dt;pp[i*3+2]+=pv[i][2]*dt}pm.opacity=Math.max(0,pl);pg.attributes.position.needsUpdate=true}
 // camera
-if(S=="play"){let d=H+PI+yawOff-yaw;d=Math.atan2(Math.sin(d),Math.cos(d));yaw+=d*(1-Math.exp(-dt*3));if(ld==null)yawOff*=Math.exp(-dt*.9)}
+if(S=="play"){yaw+=yawOff;yawOff=0}
 const dist=(S=="end"?5:7.5)*(cam.aspect<1?1.25:1),cx=p.x+Math.sin(yaw)*Math.cos(pitch)*dist,cy=1.5+p.y*.6+Math.sin(pitch)*dist,cz=p.z+Math.cos(yaw)*Math.cos(pitch)*dist;cam.position.lerp(camFit(p,cx,cy,cz),1-Math.exp(-dt*7));cam.lookAt(p.x,1.5+p.y*.6,p.z);cam.fov=(60+Math.min(8,Math.hypot(vx,vz)*.8))*(cam.aspect<1?1.25:1);cam.updateProjectionMatrix();
 const sa=.9+tod*.7;sun.position.set(p.x+Math.cos(sa)*60,Math.max(10,50-tod*38),p.z-Math.sin(sa)*40);sun.target.position.copy(p);
 if(S=='intro'||S=='end'||S=='title')cineCam(dt,T);skyFx(T);polishAnim(dt,T);worldFx(dt,T);if(comp&&fxOn){grade.uniforms.uTime.value=T;comp.render()}else ren.render(scene,cam)}
