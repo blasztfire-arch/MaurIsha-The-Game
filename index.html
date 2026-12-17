@@ -2898,15 +2898,15 @@ function tick(){const z=st&&S=='play'&&!paused?ISO_ZOOM:1;if(cam.zoom!==z){cam.z
 
 // ===== Isometric extras: see-through circle around the player, roof flags, clouds, fog =====
 (function(){
-const U={value:new THREE.Vector4(0,0,0,0)},UY={value:0},UA={value:1},done=new WeakSet(),V=new THREE.Vector3();
-const VS='{vec3 q=vec3(gl_Position.x/projectionMatrix[0][0],gl_Position.y/projectionMatrix[1][1],-gl_Position.w);vCutY=dot(viewMatrix[1].xyz,q-viewMatrix[3].xyz);vCutP=gl_Position.xyw;}';
-const VD='varying vec3 vCutP;varying float vCutY;\n';
-const FS='if(uCut.z>0.&&vCutP.z<uCut.w-2.5&&vCutP.z>uCut.w*.45&&vCutY>uCutY){vec2 d=vCutP.xy/vCutP.z-uCut.xy;d.x*=uCutA;float r=length(d)/uCut.z;if(r<1.&&smoothstep(.65,1.,r)<=fract(52.9829189*fract(dot(gl_FragCoord.xy,vec2(.06711056,.00583715))))*.999+.001)discard;}';
+const U={value:new THREE.Vector4(0,0,0,0)},UY={value:new THREE.Vector4()},UA={value:1},UF={value:0},done=new WeakSet(),V=new THREE.Vector3();
+const VS='{vec3 q=vec3(gl_Position.x/projectionMatrix[0][0],gl_Position.y/projectionMatrix[1][1],-gl_Position.w);vec3 t=q-viewMatrix[3].xyz;vCutW=vec4(dot(viewMatrix[0].xyz,t),dot(viewMatrix[1].xyz,t),dot(viewMatrix[2].xyz,t),projectionMatrix[1][1]);vCutP=gl_Position.xyw;}';
+const VD='varying vec3 vCutP;varying vec4 vCutW;\n';
+const FS='if(uCut.z>0.&&vCutP.z<uCut.w-.3&&abs(vCutW.w-uCutF)<.01&&vCutW.y>uCutY.y+.5&&(length(vCutW.xz-uCutY.xz)>1.1||vCutW.y>uCutY.y+2.4)){vec2 d=vCutP.xy/vCutP.z-uCut.xy;d.x*=uCutA;float r=length(d)/uCut.z;if(r<1.&&smoothstep(.65,1.,r)<=fract(52.9829189*fract(dot(gl_FragCoord.xy,vec2(.06711056,.00583715))))*.999+.001)discard;}';
 function inject(sh){const fog='#include <fog_vertex>';let v=sh.vertexShader;
  v=v.includes(fog)?v.replace(fog,fog+'\n'+VS+'\n'):v.replace(/\}\s*$/,'\n'+VS+'\n}');
  sh.vertexShader=VD+v;
- sh.fragmentShader=VD+'uniform vec4 uCut;uniform float uCutY,uCutA;\n'+sh.fragmentShader.replace(/void main\s*\(\s*\)\s*\{/,m=>m+FS);
- sh.uniforms.uCut=U;sh.uniforms.uCutY=UY;sh.uniforms.uCutA=UA}
+ sh.fragmentShader=VD+'uniform vec4 uCut;uniform vec4 uCutY;uniform float uCutA,uCutF;\n'+sh.fragmentShader.replace(/void main\s*\(\s*\)\s*\{/,m=>m+FS);
+ sh.uniforms.uCut=U;sh.uniforms.uCutY=UY;sh.uniforms.uCutA=UA;sh.uniforms.uCutF=UF}
 function patch(m){if(!m||done.has(m))return;done.add(m);
  if(m.isShaderMaterial){if(m!==olM)return;inject(m);m.needsUpdate=true;return}
  if(!(m.isMeshBasicMaterial||m.isMeshLambertMaterial||m.isMeshToonMaterial||m.isMeshStandardMaterial||m.isMeshPhongMaterial))return;
@@ -2931,7 +2931,7 @@ function tick(dt){
  if(!deco)build();deco.visible=true;t+=dt;
  if((sc-=dt)<=0){sc=1.5;scan()}
  const p=mika.g.position;cam.updateMatrixWorld();V.set(p.x,p.y+1,p.z).project(cam);
- U.value.set(V.x,V.y,.36*cam.zoom,Math.hypot(cam.position.x-p.x,cam.position.y-p.y-1,cam.position.z-p.z));UY.value=p.y+.5;UA.value=cam.aspect;
+ U.value.set(V.x,V.y,.5*cam.zoom,Math.hypot(cam.position.x-p.x,cam.position.y-p.y-1,cam.position.z-p.z));UY.value.set(p.x,p.y,p.z,0);UF.value=cam.projectionMatrix.elements[5];UA.value=cam.aspect;
  if(__MOB&&cam.far!=110){cam.far=110;cam.updateProjectionMatrix()}scene.fog.near=72-22*tod;scene.fog.far=245-50*tod;
  flags.forEach((f,i)=>{const a=f.geometry.attributes.position;for(let k=0;k<a.count;k++){const x=a.getX(k);a.setZ(k,Math.sin(x*3.5-t*6+i)*.18*x)}a.needsUpdate=true});
  clouds.forEach((c,i)=>{c.position.x+=dt*(.7+i%3*.25);if(c.position.x>75)c.position.x=-75})}
