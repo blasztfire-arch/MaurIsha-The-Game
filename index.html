@@ -52,7 +52,7 @@ html.mob #tools{flex-direction:column!important;flex-wrap:nowrap!important;align
 <div id="toast"></div><div id="stick"><b></b></div><div id="bars"><i></i><i></i></div><div id="cap"></div><div id="arrow"><b>➤</b><span></span></div><div id="tools"><button id="sun" title="Sunset mode (T)">🌇</button><button id="mute" title="Mute (M)">🔊</button><button id="psb" title="Pause (P)">⏸</button></div><div id="pause"><h1>Paused</h1><p>Tap to resume</p></div>
 <button id="shout">Call<br>Maura</button><button id="jump">Jump</button><button id="run">Hold<br>Run</button>
 <div class="ov" id="title"><h1>Maura, Where Are You?</h1><p>Isha got lost in the city at golden hour, and her big sister Maura is out searching for her, panicking. Follow the signs Maura left behind and find her before the last light fades.</p><p style="font-size:14px;opacity:.85">WASD / arrows move that way · drag to look · Shift run · <b>Space jumps</b> · F calls “Maura!” — her voice gets louder when you’re close.<br>Touch: left thumb steers, right side looks, buttons jump and call.</p><button id="go">Start looking</button></div>
-<div class="ov hidden" id="end"><h1>Reunited!</h1><p id="res"></p><button onclick="location.reload()">Play again</button></div>
+<div class="ov hidden" id="end"><h1>Reunited!</h1><p id="res"></p><button id="menub" onclick="location.reload()">Back to menu</button></div>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
 <script src="https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/shaders/CopyShader.js"></script>
 <script src="https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/shaders/LuminosityHighPassShader.js"></script>
@@ -2198,7 +2198,6 @@ wrap.addEventListener('click',e=>{if(e.target.closest('.x')||e.target===wrap){cl
  if(go){try{localStorage.setItem('maura_stage',String(id))}catch(x){}location.reload()}});
 // buttons: title screen, end screen, extras menu
 const go=document.querySelector('#go');if(go){const b=document.createElement('button');b.id='stgb';b.textContent='🧭 Stage: '+A.list[A.current].name;b.onclick=e=>{e.stopPropagation();open()};go.insertAdjacentElement('beforebegin',b)}
-const end=document.querySelector('#end button');if(end){const b=document.createElement('button');b.textContent='Pick another stage';b.style.marginLeft='8px';b.onclick=()=>open();end.insertAdjacentElement('afterend',b)}
 globalThis.__extras&&__extras.add({section:'World',icon:'🧭',label:'Stage select',type:'action',run:open});
 globalThis.__extras&&__extras.add({section:'World',icon:'🏗️',label:'Rich stage detail (restarts)',type:'toggle',get:()=>{try{return localStorage.getItem('maura_detail')!=='0'}catch(e){return true}},set:v=>{let go=true;try{if(S=='play'&&(clues>0||lants>0))go=confirm('Restart to apply this? Your current search will restart.')}catch(x){}if(go){try{localStorage.setItem('maura_detail',v?'1':'0')}catch(x){}location.reload()}}});
 addEventListener('keydown',e=>{if(isOpen&&(e.code=='Escape'||e.code=='KeyP')){e.stopImmediatePropagation();e.preventDefault();close()}},true);
@@ -2543,14 +2542,14 @@ const sleep=ms=>new Promise(r=>setTimeout(r,ms));
 function snap(cv,i){return new Promise(r=>{__afterRender(()=>{try{const c=ren.domElement,sw=c.width,sh=c.height,cw=Math.min(sw,sh*4/3),ch=cw*3/4,x=cv.getContext('2d');x.drawImage(c,(sw-cw)/2,(sh-ch)/2,cw,ch,16,16+i*214,268,201)}catch(e){}r();return false})})}
 function show(src){bo.innerHTML='<img alt="Photo-booth strip of Isha and Maura" src="'+src+'"><div class="gb"><a href="'+src+'" download="isha-and-maura-selfie.jpg">⬇ Save</a><button id="gbx">Close</button></div>';bo.classList.add('on');bo.querySelector('#gbx').onclick=()=>bo.classList.remove('on')}
 let busy=false;
-async function booth(){if(busy||S!='end')return;busy=true;const en=$('#end'),cv=document.createElement('canvas');cv.width=300;cv.height=736;const x=cv.getContext('2d');x.fillStyle='#fffaf3';x.fillRect(0,0,300,736);
+async function booth(){if(busy||S!='end')return;busy=true;globalThis.__booth=1;const en=$('#end'),cv=document.createElement('canvas');cv.width=300;cv.height=736;const x=cv.getContext('2d');x.fillStyle='#fffaf3';x.fillRect(0,0,300,736);
  en.style.visibility='hidden';bo.classList.add('on');
  try{for(let i=0;i<3;i++){for(const n of['3','2','1']){bo.innerHTML='<div>📸 '+n+'</div><div style="font-size:15px;opacity:.8">Snuggle in! ('+(i+1)+'/3)</div>';chime([440+i*60]);await sleep(750)}
   bo.style.background='transparent';bo.innerHTML='';fl.style.opacity=.9;await sleep(40);await snap(cv,i);chime([1175,1568]);fl.style.opacity=0;bo.style.background='';await sleep(350)}
   x.fillStyle='#8a6fb5';x.font='700 20px "Trebuchet MS",sans-serif';x.textAlign='center';x.fillText('Isha & Maura 💕',150,708);
   strip=cv.toDataURL('image/jpeg',.82);try{localStorage.setItem('maura_keepsake',strip)}catch(e){}
   show(strip);toast('Keepsake unlocked: photo-booth strip! (Extras → Look)',4500)}
- catch(e){bo.classList.remove('on')}finally{en.style.visibility='';fl.style.opacity=0;bo.style.background='';busy=false}}
+ catch(e){bo.classList.remove('on')}finally{en.style.visibility='';fl.style.opacity=0;bo.style.background='';busy=false;globalThis.__booth=0}}
 const sb=document.createElement('button');sb.id='gself';sb.textContent='📸 Selfie with Maura';sb.onclick=booth;try{const en=$('#end');en.insertBefore(sb,en.querySelector('button'))}catch(e){}
 // ---------- 10. secret codes ----------
 const KON=['ArrowUp','ArrowUp','ArrowDown','ArrowDown','ArrowLeft','ArrowRight','ArrowLeft','ArrowRight'];let buf=[];
@@ -2892,7 +2891,8 @@ set(st);
 globalThis.__style={get:()=>st,set,names:NAMES};
 !__MOB&&globalThis.__extras&&__extras.add({section:'Look',icon:'🎨',label:'Style',type:'select',options:NAMES,get:()=>st,set});
 const _w=worldFx;worldFx=function(dt,T){_w(dt,T);try{tick()}catch(e){}};
-function tick(){if(st&&S=='play'&&!paused){yaw=.785;pitch=.8;const p=mika.g.position,d=52,cp=Math.cos(pitch);
+const ISO_ZOOM=.5; // isometric zoom: smaller = see more, larger = closer
+function tick(){const z=st&&S=='play'&&!paused?ISO_ZOOM:1;if(cam.zoom!==z){cam.zoom=z;cam.updateProjectionMatrix()}if(st&&S=='play'&&!paused){yaw=.785;pitch=.8;const p=mika.g.position,d=52,cp=Math.cos(pitch);
  cam.fov=24*(cam.aspect<1?1.25:1);cam.position.set(p.x+Math.sin(yaw)*cp*d,1.5+p.y*.6+Math.sin(pitch)*d,p.z+Math.cos(yaw)*cp*d);cam.lookAt(p.x,1.2+p.y*.6,p.z);cam.updateProjectionMatrix()}}
 })();
 
@@ -2931,11 +2931,39 @@ function tick(dt){
  if(!deco)build();deco.visible=true;t+=dt;
  if((sc-=dt)<=0){sc=1.5;scan()}
  const p=mika.g.position;cam.updateMatrixWorld();V.set(p.x,p.y+1,p.z).project(cam);
- U.value.set(V.x,V.y,.36,Math.hypot(cam.position.x-p.x,cam.position.y-p.y-1,cam.position.z-p.z));UY.value=p.y+.5;UA.value=cam.aspect;
+ U.value.set(V.x,V.y,.36*cam.zoom,Math.hypot(cam.position.x-p.x,cam.position.y-p.y-1,cam.position.z-p.z));UY.value=p.y+.5;UA.value=cam.aspect;
  if(__MOB&&cam.far!=110){cam.far=110;cam.updateProjectionMatrix()}scene.fog.near=72-22*tod;scene.fog.far=245-50*tod;
  flags.forEach((f,i)=>{const a=f.geometry.attributes.position;for(let k=0;k<a.count;k++){const x=a.getX(k);a.setZ(k,Math.sin(x*3.5-t*6+i)*.18*x)}a.needsUpdate=true});
  clouds.forEach((c,i)=>{c.position.x+=dt*(.7+i%3*.25);if(c.position.x>75)c.position.x=-75})}
 globalThis.__iso={U,clouds,flags};
+})();
+
+// ===== Reunion camera: steady side view of Isha and Maura =====
+(function(){
+let c=null;const hid=new Set(),BX=new THREE.Box3(),SZ=new THREE.Vector3(),CT=new THREE.Vector3();
+// hide passers-by and small props standing between the camera and the sisters
+function clear(mx,mz,nx,nz,d){for(const o of scene.children){if(o===mika.g||o===lili.g||!o.visible||!o.children.length)continue;
+  BX.setFromObject(o);if(BX.isEmpty())continue;BX.getSize(SZ);if(Math.max(SZ.x,SZ.z)>3.5)continue;BX.getCenter(CT);
+  const dx=CT.x-mx,dz=CT.z-mz,f=dx*nx+dz*nz,side=Math.abs(dx*nz-dz*nx);
+  if(f>.35&&f<d+.5&&side<2.2){o.visible=false;hid.add(o)}}}
+function blocked(mx,mz,x,z){let n=0;const circ=col.concat((typeof NP!=='undefined'?NP:[]).filter(q=>q.g.visible).map(q=>[q.g.position.x,q.g.position.z,.6]));
+ for(let i=2;i<=10;i++){const px=mx+(x-mx)*i/10,pz=mz+(z-mz)*i/10;
+  if(BLK.some(b=>{const a=b.ry||0,dx=px-b.cx,dz=pz-b.cz;return Math.abs(dx*Math.cos(a)-dz*Math.sin(a))<b.w/2+.3&&Math.abs(dx*Math.sin(a)+dz*Math.cos(a))<b.d/2+.3}))n+=10;
+  if(circ.some(([a,b,r])=>Math.hypot(px-a,pz-b)<r+.25))n++}
+ return n}
+const _w=worldFx;worldFx=function(dt,T){_w(dt,T);try{tick(dt)}catch(e){}};
+function tick(dt){
+ if(S!='end'){c=null;hid.forEach(o=>o.visible=true);hid.clear();return}
+ if(globalThis.__booth)return;
+ const a=mika.g.position,b=lili.g.position,mx=(a.x+b.x)/2,mz=(a.z+b.z)/2;
+ if(!c){const dx=b.x-a.x,dz=b.z-a.z,l=Math.hypot(dx,dz)||1;let best=null;
+  for(const d of [6.5,5.5,4.5])for(const s of [1,-1]){const nx=-dz/l*s,nz=dx/l*s,x=mx+nx*d,z=mz+nz*d;
+   const score=blocked(mx,mz,x,z)*100-d*4+Math.hypot(cam.position.x-x,cam.position.z-z)*.1;
+   if(!best||score<best.score)best={score,nx,nz,d}}
+  c={...best,pos:cam.position.clone(),want:new THREE.Vector3()}}
+ const sep=Math.hypot(a.x-b.x,a.z-b.z),d=Math.min(c.d,Math.max(4.2,sep*1.5+2.5))*(cam.aspect<1?1.5:1);
+ c.want.set(mx+c.nx*d,2.1,mz+c.nz*d);c.pos.lerp(c.want,1-Math.exp(-dt*3));
+ clear(mx,mz,c.nx,c.nz,d);cam.position.copy(c.pos);cam.lookAt(mx,1.25,mz);cam.fov=45*(cam.aspect<1?1.25:1);cam.updateProjectionMatrix()}
 })();
 
 // ===== pastel / anime colour mode =====
