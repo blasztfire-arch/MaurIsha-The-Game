@@ -1,5 +1,6 @@
 <!DOCTYPE html><html lang="en"><head><meta charset="utf-8"><script>/* one file for both: pick PC or phone settings at load. Force with ?desktop or ?mobile */
 (function(){const n=navigator,u=n.userAgent,q=location.search;
+if(!/[?&]debug=true\b/.test(q))for(const ev of ['keydown','keyup'])addEventListener(ev,e=>{if(/^Key[CXOHGT]$/.test(e.code))e.stopImmediatePropagation()},true);
 window.__MOB=!/[?&]desktop\b/.test(q)&&(/[?&]mobile\b/.test(q)||!!(n.userAgentData&&n.userAgentData.mobile)||/Android|iPhone|iPad|iPod|Mobi|Windows Phone|Opera Mini|Silk|Kindle/i.test(u)||(/Macintosh/.test(u)&&n.maxTouchPoints>1)||(n.maxTouchPoints>0&&matchMedia('(pointer:coarse) and (hover:none)').matches));
 if(!__MOB)return;document.documentElement.classList.add('mob');
 const r=requestAnimationFrame.bind(window),L=new WeakMap();window.requestAnimationFrame=cb=>r(function f(t){if(t-(L.get(cb)||0)<31)return r(f);L.set(cb,t);cb(t)})})();</script><title>Maura, Where Are You?</title>
@@ -2885,13 +2886,13 @@ globalThis.__ngpm={ML,apply};
 // ===== Style: normal / isometric diorama =====
 (function(){
 const NAMES=['Normal','Isometric diorama'];
-let st=__MOB?1:0;if(!__MOB)try{const v=localStorage.getItem('maura_iso');st=(v===null?localStorage.getItem('maura_style')==='5':v==='1')?1:0}catch(e){}
-function set(i){st=__MOB||i?1:0;if(!__MOB)try{localStorage.setItem('maura_iso',st)}catch(e){}if(grade)grade.uniforms.uStyle.value=st}
+let st=0;try{const v=localStorage.getItem('maura_iso');st=(v===null?localStorage.getItem('maura_style')==='5':v==='1')?1:0}catch(e){}
+function set(i){st=i?1:0;try{localStorage.setItem('maura_iso',st)}catch(e){}if(grade)grade.uniforms.uStyle.value=st}
 set(st);
 globalThis.__style={get:()=>st,set,names:NAMES};
-!__MOB&&globalThis.__extras&&__extras.add({section:'Look',icon:'🎨',label:'Style',type:'select',options:NAMES,get:()=>st,set});
+globalThis.__extras&&__extras.add({section:'Look',icon:'🎨',label:'Style',type:'select',options:NAMES,get:()=>st,set});
 const _w=worldFx;worldFx=function(dt,T){_w(dt,T);try{tick()}catch(e){}};
-const ISO_ZOOM=1.67; // isometric zoom: smaller = see more, larger = closer
+const ISO_ZOOM=1.25; // isometric zoom: smaller = see more, larger = closer
 function tick(){const z=st&&S=='play'&&!paused?ISO_ZOOM:1;if(cam.zoom!==z){cam.zoom=z;cam.updateProjectionMatrix()}if(st&&S=='play'&&!paused){yaw=.785;pitch=.8;const p=mika.g.position,d=52,cp=Math.cos(pitch);
  cam.fov=24*(cam.aspect<1?1.25:1);cam.position.set(p.x+Math.sin(yaw)*cp*d,1.5+p.y*.6+Math.sin(pitch)*d,p.z+Math.cos(yaw)*cp*d);cam.lookAt(p.x,1.2+p.y*.6,p.z);cam.updateProjectionMatrix()}}
 })();
@@ -2911,7 +2912,15 @@ function patch(m){if(!m||done.has(m))return;done.add(m);
  if(m.isShaderMaterial){if(m!==olM)return;inject(m);m.needsUpdate=true;return}
  if(!(m.isMeshBasicMaterial||m.isMeshLambertMaterial||m.isMeshToonMaterial||m.isMeshStandardMaterial||m.isMeshPhongMaterial))return;
  const o=m.onBeforeCompile,k=String(o);m.onBeforeCompile=function(sh,r){o.call(this,sh,r);inject(sh)};m.customProgramCacheKey=()=>k+'|cut';m.needsUpdate=true}
-function scan(){scene.traverse(o=>{if(o.isMesh)[].concat(o.material).forEach(patch)})}
+let occ=[],hold=0,open=0,next=0;
+function solid(m){return m&&m.visible&&!(m.transparent&&(m.opacity<.6||!m.depthWrite))&&(!m.isShaderMaterial)}
+function scan(){occ=[];const mine=new Set();mika.g.traverse(o=>mine.add(o));
+ scene.traverse(o=>{if(!o.isMesh)return;const M=[].concat(o.material);M.forEach(patch);if(!mine.has(o)&&M.some(solid))occ.push(o)})}
+// is anything really between the camera and her? (head, body, legs and both sides)
+const RC=new THREE.Raycaster(),TG=new THREE.Vector3(),DR=new THREE.Vector3();
+function hidden(p){const rx=Math.cos(yaw)*.4,rz=-Math.sin(yaw)*.4,list=occ.filter(o=>{for(let a=o;a;a=a.parent)if(!a.visible)return false;return true});
+ return [[0,1.7,0],[0,1,0],[0,.55,0],[rx,1.1,rz],[-rx,1.1,-rz]].some(([x,y,z])=>{TG.set(p.x+x,p.y+y,p.z+z);DR.copy(TG).sub(cam.position);const d=DR.length();RC.set(cam.position,DR.normalize());RC.far=d-.3;
+  return RC.intersectObjects(list,false).some(h=>h.point.y>p.y+.5&&(Math.hypot(h.point.x-p.x,h.point.z-p.z)>1.1||h.point.y>p.y+2.4))})}
 let deco=null,flags=[],clouds=[];
 function build(){deco=new THREE.Group();scene.add(deco);if(__MOB||globalThis.__stage)return;
  const pole=new THREE.MeshLambertMaterial({color:0x6a5040}),C=[0xff5f7e,0xffd84a,0x5fc8c0,0xb48ae8];
@@ -2931,21 +2940,24 @@ function tick(dt){
  if(!deco)build();deco.visible=true;t+=dt;
  if((sc-=dt)<=0){sc=1.5;scan()}
  const p=mika.g.position;cam.updateMatrixWorld();V.set(p.x,p.y+1,p.z).project(cam);
- U.value.set(V.x,V.y,.5*cam.zoom,Math.hypot(cam.position.x-p.x,cam.position.y-p.y-1,cam.position.z-p.z));UY.value.set(p.x,p.y,p.z,0);UF.value=cam.projectionMatrix.elements[5];UA.value=cam.aspect;
+ U.value.set(V.x,V.y,.5*cam.zoom,Math.hypot(cam.position.x-p.x,cam.position.y-p.y-1,cam.position.z-p.z));if((next-=dt)<=0){next=.15;if(hidden(p))hold=.45}
+ hold-=dt;open+=((hold>0?1:0)-open)*Math.min(1,dt*10);U.value.z*=open<.02?0:open;
+ UY.value.set(p.x,p.y,p.z,0);UF.value=cam.projectionMatrix.elements[5];UA.value=cam.aspect;
  if(__MOB&&cam.far!=110){cam.far=110;cam.updateProjectionMatrix()}scene.fog.near=72-22*tod;scene.fog.far=245-50*tod;
  flags.forEach((f,i)=>{const a=f.geometry.attributes.position;for(let k=0;k<a.count;k++){const x=a.getX(k);a.setZ(k,Math.sin(x*3.5-t*6+i)*.18*x)}a.needsUpdate=true});
  clouds.forEach((c,i)=>{c.position.x+=dt*(.7+i%3*.25);if(c.position.x>75)c.position.x=-75})}
-globalThis.__iso={U,clouds,flags};
+globalThis.__iso={U,clouds,flags,hidden};
 })();
 
 // ===== Reunion camera: steady side view of Isha and Maura =====
 (function(){
+const REUNION_ANGLE=45; // degrees above the sisters: 0 = level, 90 = straight down
 let c=null;const hid=new Set(),BX=new THREE.Box3(),SZ=new THREE.Vector3(),CT=new THREE.Vector3();
 // hide passers-by and small props standing between the camera and the sisters
-function clear(mx,mz,nx,nz,d){for(const o of scene.children){if(o===mika.g||o===lili.g||!o.visible||!o.children.length)continue;
-  BX.setFromObject(o);if(BX.isEmpty())continue;BX.getSize(SZ);if(Math.max(SZ.x,SZ.z)>3.5)continue;BX.getCenter(CT);
+function clear(mx,mz,nx,nz,d){for(const o of scene.children){if(o===mika.g||o===lili.g||!o.visible||!(o.children.length||o.isMesh||o.isLine||o.isPoints))continue;
+  BX.setFromObject(o);if(BX.isEmpty())continue;BX.getSize(SZ);BX.getCenter(CT);const wire=(o.isLine||o.isPoints)&&BX.min.y>1.5;if(!wire&&(Math.max(SZ.x,SZ.z)>3.5||(!o.children.length&&CT.y<1.5)))continue;
   const dx=CT.x-mx,dz=CT.z-mz,f=dx*nx+dz*nz,side=Math.abs(dx*nz-dz*nx);
-  if(f>.35&&f<d+.5&&side<2.2){o.visible=false;hid.add(o)}}}
+  if(wire?true:f>.35&&f<d+.5&&side<2.2){o.visible=false;hid.add(o)}}}
 function blocked(mx,mz,x,z){let n=0;const circ=col.concat((typeof NP!=='undefined'?NP:[]).filter(q=>q.g.visible).map(q=>[q.g.position.x,q.g.position.z,.6]));
  for(let i=2;i<=10;i++){const px=mx+(x-mx)*i/10,pz=mz+(z-mz)*i/10;
   if(BLK.some(b=>{const a=b.ry||0,dx=px-b.cx,dz=pz-b.cz;return Math.abs(dx*Math.cos(a)-dz*Math.sin(a))<b.w/2+.3&&Math.abs(dx*Math.sin(a)+dz*Math.cos(a))<b.d/2+.3}))n+=10;
@@ -2953,7 +2965,7 @@ function blocked(mx,mz,x,z){let n=0;const circ=col.concat((typeof NP!=='undefine
  return n}
 const _w=worldFx;worldFx=function(dt,T){_w(dt,T);try{tick(dt)}catch(e){}};
 function tick(dt){
- if(S!='end'){c=null;hid.forEach(o=>o.visible=true);hid.clear();return}
+ if(S!='end'){if(cam.userData.near){cam.near=cam.userData.near;cam.userData.near=0;cam.updateProjectionMatrix()}c=null;hid.forEach(o=>o.visible=true);hid.clear();return}
  if(globalThis.__booth)return;
  const a=mika.g.position,b=lili.g.position,mx=(a.x+b.x)/2,mz=(a.z+b.z)/2;
  if(!c){const dx=b.x-a.x,dz=b.z-a.z,l=Math.hypot(dx,dz)||1;let best=null;
@@ -2962,8 +2974,8 @@ function tick(dt){
    if(!best||score<best.score)best={score,nx,nz,d}}
   c={...best,pos:cam.position.clone(),want:new THREE.Vector3()}}
  const sep=Math.hypot(a.x-b.x,a.z-b.z),d=Math.min(c.d,Math.max(4.2,sep*1.5+2.5))*(cam.aspect<1?1.5:1);
- c.want.set(mx+c.nx*d,2.1,mz+c.nz*d);c.pos.lerp(c.want,1-Math.exp(-dt*3));
- clear(mx,mz,c.nx,c.nz,d);cam.position.copy(c.pos);cam.lookAt(mx,1.25,mz);cam.fov=45*(cam.aspect<1?1.25:1);cam.updateProjectionMatrix()}
+ const el=REUNION_ANGLE*Math.PI/180,r=d*1.15,h=r*Math.cos(el);c.want.set(mx+c.nx*h,1.25+r*Math.sin(el),mz+c.nz*h);c.pos.lerp(c.want,1-Math.exp(-dt*3));
+ clear(mx,mz,c.nx,c.nz,h);cam.position.copy(c.pos);cam.lookAt(mx,1.25,mz);cam.userData.near=cam.userData.near||cam.near;cam.near=Math.max(.5,r-2.2);cam.fov=45*(cam.aspect<1?1.25:1);cam.updateProjectionMatrix()}
 })();
 
 // ===== pastel / anime colour mode =====
@@ -3005,4 +3017,15 @@ $('#go').addEventListener('click',enter);$('#resume').addEventListener('click',e
 $('#pause').addEventListener('click',e=>{if(!e.target.closest('button'))enter()});
 $('#psb').addEventListener('click',()=>{if(!paused)enter()});
 })();</script>
+<style>html:not(.dbg) #tools>:not(#mute):not(#psb):not(#styb){display:none!important}</style>
+<script>/* extra toolbar buttons only with ?debug=true; the view style stays reachable from Pause */
+(function(){if(/[?&]debug=true\b/.test(location.search))document.documentElement.classList.add('dbg');
+const b=document.createElement('button');b.id='stybtn';const label=()=>b.textContent='Style: '+(__style.get()?'Isometric':'Normal');
+b.onclick=e=>{e.stopPropagation();__style.set(__style.get()?0:1);label()};
+const t=document.createElement('button');t.id='styb';t.textContent='🎥';t.title='Change view style';
+t.onclick=e=>{e.stopPropagation();t.blur();__style.set(__style.get()?0:1);label();if(typeof toast=='function')toast('View: '+__style.names[__style.get()],1500)};
+document.querySelector('#tools').insertBefore(t,document.querySelector('#mute'));
+if(!document.documentElement.classList.contains('dbg')){const p=document.querySelector('#pause p');if(p)p.innerHTML=p.innerHTML.replace(/ · <kbd>T<\/kbd> sunset/,'')}
+document.querySelector('#rst').parentNode.insertBefore(b,document.querySelector('#rst'));label();
+document.querySelector('#pause').addEventListener('pointerdown',label);document.querySelector('#psb').addEventListener('click',label);addEventListener('keyup',label)})();</script>
 </body></html>
